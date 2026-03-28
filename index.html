@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0f">
+<link rel="manifest" href="manifest.json">
+<title>Atomic Week</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #222233;
+    --text: #e8e8e8;
+    --text2: #888;
+    --text3: #555;
+    --accent1: #3498db;
+    --accent2: #2ecc71;
+    --gradient: linear-gradient(135deg, #3498db, #2ecc71);
+
+    --c-work: #4a4a6a; --bg-work: #1a1a2e; --t-work: #e0e0e0;
+    --c-exercise: #2ecc71; --bg-exercise: #0d3b2e; --t-exercise: #a8e6cf;
+    --c-family: #e67e22; --bg-family: #3b1a0d; --t-family: #ffd4a8;
+    --c-meals: #9b59b6; --bg-meals: #2e0d3b; --t-meals: #d4a8ff;
+    --c-opsone: #3498db; --bg-opsone: #0d1a3b; --t-opsone: #a8c8ff;
+    --c-free: #f1c40f; --bg-free: #3b3b0d; --t-free: #fff4a8;
+    --c-routine: #666; --bg-routine: #1a1a1a; --t-routine: #b0b0b0;
+    --c-buffer: #445566; --bg-buffer: #1a1a1a; --t-buffer: #8899aa;
+    --c-transition: #2980b9; --bg-transition: #162233; --t-transition: #7faed4;
+  }
+
+  body {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    max-width: 500px;
+    margin: 0 auto;
+    padding-bottom: 72px;
+  }
+
+  /* Header */
+  .header {
+    padding: 20px 16px 12px;
+    position: sticky; top: 0; z-index: 100;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .header-sub { font-size: 9px; text-transform: uppercase; letter-spacing: 4px; color: var(--text3); }
+  .header h1 {
+    font-size: 22px; font-weight: 800; margin: 4px 0;
+    background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .header-identity { font-size: 11px; color: var(--text3); }
+
+  /* Bottom Nav */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex; z-index: 200;
+    max-width: 500px; margin: 0 auto;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  .nav-btn {
+    flex: 1; padding: 10px 0 8px; border: none; background: none;
+    color: var(--text3); font-family: inherit; font-size: 9px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    cursor: pointer; transition: color 0.2s;
+    text-transform: uppercase; letter-spacing: 1px;
+  }
+  .nav-btn.active { color: var(--accent1); }
+  .nav-btn .nav-icon { font-size: 18px; }
+
+  /* Content */
+  .content { padding: 12px 16px; }
+
+  /* Day Selector */
+  .day-selector {
+    display: flex; gap: 4px; padding: 4px;
+    background: var(--surface); border-radius: 10px; margin-bottom: 12px;
+  }
+  .day-btn {
+    flex: 1; padding: 10px 0; border-radius: 8px; border: none;
+    cursor: pointer; font-size: 11px; font-family: inherit;
+    background: transparent; color: var(--text2); transition: all 0.2s;
+  }
+  .day-btn.active { background: var(--gradient); color: #000; font-weight: 700; }
+  .day-btn.weekend { color: var(--text3); }
+
+  /* Time Block */
+  .block {
+    display: flex; border-radius: 8px; overflow: hidden;
+    margin-bottom: 3px; cursor: pointer; transition: transform 0.1s;
+  }
+  .block:active { transform: scale(0.98); }
+  .block-time {
+    width: 52px; padding: 10px 6px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 600; line-height: 1.4;
+  }
+  .block-time .sep { font-size: 8px; color: #444; }
+  .block-body { flex: 1; padding: 10px 12px; }
+  .block-label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+  .block-label .icon { font-size: 13px; }
+  .block-detail { font-size: 10px; margin-top: 3px; opacity: 0.55; line-height: 1.4; }
+
+  /* Block Expanded */
+  .block-expanded {
+    padding: 12px; margin-bottom: 8px; border-radius: 0 0 8px 8px;
+    margin-top: -3px; font-size: 11px; line-height: 1.6;
+  }
+  .block-expanded textarea {
+    width: 100%; min-height: 60px; background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 6px;
+    color: inherit; font-family: inherit; font-size: 11px;
+    padding: 8px; resize: vertical; margin-top: 8px;
+  }
+  .block-expanded textarea:focus { outline: none; border-color: var(--accent1); }
+  .alert-row {
+    display: flex; align-items: center; gap: 8px; margin-top: 8px;
+    padding: 8px; background: rgba(0,0,0,0.2); border-radius: 6px;
+  }
+  .alert-toggle {
+    width: 40px; height: 22px; border-radius: 11px; border: none;
+    cursor: pointer; position: relative; transition: background 0.2s;
+  }
+  .alert-toggle.on { background: var(--accent2); }
+  .alert-toggle.off { background: #333; }
+  .alert-toggle::after {
+    content: ''; position: absolute; width: 16px; height: 16px;
+    border-radius: 50%; background: white; top: 3px; transition: left 0.2s;
+  }
+  .alert-toggle.off::after { left: 3px; }
+  .alert-toggle.on::after { left: 21px; }
+
+  /* Habit Cards */
+  .habit-card {
+    border-radius: 8px; overflow: hidden; margin-bottom: 8px;
+  }
+  .habit-header {
+    width: 100%; padding: 14px; border: none;
+    font-size: 13px; font-weight: 600; font-family: inherit;
+    cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+  }
+  .habit-header .arrow { font-size: 16px; transition: transform 0.2s; }
+  .habit-header .arrow.open { transform: rotate(90deg); }
+  .habit-body { padding: 14px; }
+  .habit-tip { margin-bottom: 12px; }
+  .habit-tip-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; }
+  .habit-tip-text { font-size: 12px; line-height: 1.5; opacity: 0.85; }
+
+  /* Tracker */
+  .tracker-grid { display: flex; flex-direction: column; gap: 6px; }
+  .tracker-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px; border-radius: 8px; cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .tracker-check {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid; display: flex; align-items: center; justify-content: center;
+    font-size: 14px; flex-shrink: 0; transition: all 0.2s;
+  }
+  .tracker-check.done { background: var(--accent2); border-color: var(--accent2); }
+  .tracker-info { flex: 1; }
+  .tracker-name { font-size: 13px; font-weight: 600; }
+  .tracker-streak { font-size: 10px; opacity: 0.5; margin-top: 2px; }
+  .tracker-item.completed { opacity: 0.5; }
+  .tracker-item.completed .tracker-name { text-decoration: line-through; }
+
+  /* Meals */
+  .meal-card {
+    padding: 14px; border-radius: 8px; margin-bottom: 8px;
+    background: var(--bg-meals); border: 1px solid rgba(155, 89, 182, 0.15);
+    cursor: pointer;
+  }
+  .meal-card h3 { font-size: 13px; color: var(--t-meals); margin-bottom: 4px; }
+  .meal-card p { font-size: 11px; color: rgba(212, 168, 255, 0.6); line-height: 1.5; }
+  .meal-day-label { font-size: 11px; color: var(--text3); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 2px; }
+  .add-meal-btn {
+    width: 100%; padding: 12px; border-radius: 8px;
+    border: 1px dashed rgba(155, 89, 182, 0.3);
+    background: transparent; color: var(--c-meals);
+    font-family: inherit; font-size: 12px; cursor: pointer;
+    margin-top: 4px;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+    z-index: 300; display: flex; align-items: flex-end; justify-content: center;
+  }
+  .modal {
+    background: var(--surface); border-radius: 16px 16px 0 0;
+    width: 100%; max-width: 500px; max-height: 85vh; overflow-y: auto;
+    padding: 20px 16px env(safe-area-inset-bottom, 16px);
+  }
+  .modal h2 { font-size: 16px; margin-bottom: 16px; }
+  .modal input, .modal textarea, .modal select {
+    width: 100%; padding: 10px 12px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg);
+    color: var(--text); font-family: inherit; font-size: 13px;
+    margin-bottom: 10px;
+  }
+  .modal input:focus, .modal textarea:focus { outline: none; border-color: var(--accent1); }
+  .modal textarea { min-height: 80px; resize: vertical; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .modal-actions button {
+    flex: 1; padding: 12px; border-radius: 8px; border: none;
+    font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .btn-primary { background: var(--gradient); color: #000; }
+  .btn-secondary { background: var(--surface2); color: var(--text2); }
+  .btn-danger { background: #3b1a1a; color: #e74c3c; }
+
+  /* Section headers */
+  .section-title { font-size: 12px; color: var(--text3); margin-bottom: 10px; }
+
+  /* Info card */
+  .info-card {
+    padding: 12px; border-radius: 8px; margin-top: 12px;
+    font-size: 11px; line-height: 1.8;
+  }
+  .info-card h4 { font-size: 11px; font-weight: 600; margin-bottom: 6px; }
+
+  /* Notification banner */
+  .notif-banner {
+    padding: 10px 14px; margin-bottom: 12px; border-radius: 8px;
+    background: var(--bg-opsone); border: 1px solid rgba(52, 152, 219, 0.2);
+    font-size: 11px; color: var(--t-opsone);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .notif-banner button {
+    background: var(--accent1); color: #000; border: none; border-radius: 6px;
+    padding: 6px 12px; font-family: inherit; font-size: 10px; font-weight: 700;
+    cursor: pointer; text-transform: uppercase; letter-spacing: 1px;
+  }
+
+  .day-label { font-size: 11px; color: var(--text3); margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-sub">Atomic Habits × Weekly System</div>
+  <h1>Julian's Week</h1>
+  <div class="header-identity">Identity: Builder · Father · Athlete</div>
+</div>
+
+<div class="content" id="app"></div>
+
+<nav class="bottom-nav" id="nav"></nav>
+
+<script>
+// ─── DATA ───
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const CATS = {
+  work:       { icon:'💼', label:'Work',       bg:'var(--bg-work)',       text:'var(--t-work)',       accent:'var(--c-work)' },
+  exercise:   { icon:'🏋️', label:'Exercise',   bg:'var(--bg-exercise)',   text:'var(--t-exercise)',   accent:'var(--c-exercise)' },
+  family:     { icon:'👨‍👩‍👧', label:'Family',     bg:'var(--bg-family)',     text:'var(--t-family)',     accent:'var(--c-family)' },
+  meals:      { icon:'🥗', label:'Meals',      bg:'var(--bg-meals)',      text:'var(--t-meals)',      accent:'var(--c-meals)' },
+  opsone:     { icon:'⚡', label:'OpsOne',     bg:'var(--bg-opsone)',     text:'var(--t-opsone)',     accent:'var(--c-opsone)' },
+  free:       { icon:'🎮', label:'Free Time',  bg:'var(--bg-free)',       text:'var(--t-free)',       accent:'var(--c-free)' },
+  routine:    { icon:'🌙', label:'Routine',    bg:'var(--bg-routine)',    text:'var(--t-routine)',    accent:'var(--c-routine)' },
+  buffer:     { icon:'🛡️', label:'Buffer',     bg:'var(--bg-buffer)',     text:'var(--t-buffer)',     accent:'var(--c-buffer)' },
+  transition: { icon:'🍵', label:'Transition', bg:'var(--bg-transition)', text:'var(--t-transition)', accent:'var(--c-transition)' },
+};
+
+const opsOneDays = ['Mon','Wed','Thu'];
+
+function getBlocks(day) {
+  if (day === 'Sat') return [
+    { time:'7:00', end:'7:05', label:'Wake + Supplements', cat:'routine', detail:'D3+K2 + omega-3' },
+    { time:'7:05', end:'7:35', label:'Exercise', cat:'exercise', detail:'30 min — bands, mat, bodyweight' },
+    { time:'7:35', end:'7:50', label:'Dog Walk', cat:'routine', detail:'Quick morning round' },
+    { time:'7:50', end:'8:15', label:'Shower + Ready', cat:'routine' },
+    { time:'8:15', end:'9:30', label:'Family Breakfast', cat:'family', detail:'Slow breakfast together' },
+    { time:'9:30', end:'11:00', label:'OpsOne — Block 1', cat:'opsone', detail:'90 min deep focus — main feature' },
+    { time:'11:00', end:'11:10', label:'Break', cat:'buffer', detail:'Stretch, water, step away' },
+    { time:'11:10', end:'12:40', label:'OpsOne — Block 2', cat:'opsone', detail:'90 min deep focus — finish/polish' },
+    { time:'12:40', end:'13:30', label:'Lunch + Recharge', cat:'meals', detail:'Healthy lunch, no screen' },
+    { time:'13:30', end:'18:00', label:'Family Activity', cat:'family', detail:'Park, beach, explore Barcelona' },
+    { time:'18:00', end:'19:00', label:'Dinner', cat:'meals', detail:'Cook together if possible' },
+    { time:'19:00', end:'20:30', label:'Family Evening', cat:'family', detail:'Play, bath, bedtime routine' },
+    { time:'20:30', end:'23:00', label:'Free Time', cat:'free', detail:'Games, reading, terrace, relax' },
+    { time:'23:00', end:'23:30', label:'Wind Down', cat:'routine', detail:'Ashwagandha + magnesium' },
+  ];
+  if (day === 'Sun') return [
+    { time:'7:00', end:'7:10', label:'Wake + Supplements', cat:'routine', detail:'D3+K2 + omega-3' },
+    { time:'7:10', end:'7:30', label:'Light Movement', cat:'exercise', detail:'20 min walk or gentle stretch' },
+    { time:'7:30', end:'7:45', label:'Dog Walk', cat:'routine', detail:'Quick morning round' },
+    { time:'7:45', end:'9:30', label:'Family Breakfast', cat:'family', detail:'Market run or lazy breakfast' },
+    { time:'9:30', end:'13:00', label:'Family Time', cat:'family', detail:'Outing, playground, explore' },
+    { time:'13:00', end:'15:00', label:'Lunch + Meal Prep', cat:'meals', detail:'Cook lunch → prep Mon–Wed' },
+    { time:'15:00', end:'18:00', label:'Family / Free', cat:'family', detail:'Terrace garden, rest, kid time' },
+    { time:'18:00', end:'19:00', label:'Dinner', cat:'meals' },
+    { time:'19:00', end:'20:30', label:'Kid Bedtime', cat:'family', detail:'Bath, stories, routine' },
+    { time:'20:30', end:'22:30', label:'Free + Weekly Review', cat:'free', detail:'Review week, plan next. Relax.' },
+    { time:'22:30', end:'23:30', label:'Wind Down', cat:'routine', detail:'Ashwagandha + magnesium' },
+  ];
+
+  const hasOps = opsOneDays.includes(day);
+  const blocks = [
+    { time:'7:00', end:'7:05', label:'Wake + Supplements', cat:'routine', detail:'D3+K2 + omega-3' },
+    { time:'7:05', end:'7:35', label:'Exercise', cat:'exercise', detail:'30 min — bands, mat, bodyweight' },
+    { time:'7:35', end:'7:50', label:'Dog Walk', cat:'routine', detail:'Quick 15 min round' },
+    { time:'7:50', end:'8:10', label:'Shower + Ready', cat:'routine', detail:'Partner gets kid dressed + breakfast' },
+    { time:'8:10', end:'8:20', label:'Morning Buffer', cat:'buffer', detail:'Rain? Delay? You\'re covered.' },
+    { time:'8:20', end:'8:30', label:'Kindergarten Drop-off', cat:'family', detail:'Walk together, morning connection' },
+    { time:'8:30', end:'9:00', label:'Commute to Office', cat:'routine', detail:'Podcast, audiobook, decompress' },
+    { time:'9:00', end:'17:15', label:'Nespresso (Work)', cat:'work', detail:'Datahub 2026, squads, architecture' },
+    { time:'17:15', end:'17:30', label:'Commute → Kindergarten', cat:'routine', detail:'Leave office → pick up' },
+    { time:'17:30', end:'19:00', label:'Play with Kid', cat:'family', detail:'100% present — no screens' },
+    { time:'19:00', end:'19:30', label:'Kid Shower', cat:'family', detail:'Bath time routine' },
+    { time:'19:30', end:'20:00', label:'Dinner Prep + Eat', cat:'meals', detail:'Quick meal from Sunday prep' },
+    { time:'20:00', end:'20:30', label:'Kid Dinner + Wind Down', cat:'family', detail:'Eat together, calm activities' },
+    { time:'20:30', end:'21:00', label:'Kid Bedtime', cat:'family', detail:'Stories, cuddles, lights out' },
+  ];
+  if (hasOps) {
+    blocks.push(
+      { time:'21:00', end:'21:10', label:'Transition Ritual', cat:'transition', detail:'Decaf tea, brain-dump, terrace reset' },
+      { time:'21:10', end:'22:30', label:'OpsOne', cat:'opsone', detail:'~80 min session. Event-based, not clock-based.' },
+      { time:'22:30', end:'23:00', label:'Free / Decompress', cat:'free', detail:'Read, scroll, relax' },
+      { time:'23:00', end:'23:30', label:'Wind Down', cat:'routine', detail:'Ashwagandha + magnesium' },
+    );
+  } else {
+    blocks.push(
+      { time:'21:00', end:'23:00', label:'Free Time', cat:'free', detail:'JS course, Blender, gaming, terrace' },
+      { time:'23:00', end:'23:30', label:'Wind Down', cat:'routine', detail:'Ashwagandha + magnesium' },
+    );
+  }
+  return blocks;
+}
+
+// ─── STATE ───
+let state = {
+  tab: 'schedule',
+  day: DAYS[new Date().getDay() === 0 ? 6 : new Date().getDay() - 1],
+  expandedBlock: null,
+  expandedHabit: null,
+  showMealModal: false,
+  editMealIdx: null,
+  notifEnabled: typeof Notification !== 'undefined' && Notification.permission === 'granted',
+};
+
+function load(key, fallback) {
+  try { const v = localStorage.getItem('aw_' + key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+}
+function save(key, val) { localStorage.setItem('aw_' + key, JSON.stringify(val)); }
+
+let blockNotes = load('blockNotes', {});
+let blockAlerts = load('blockAlerts', {});
+let tracker = load('tracker', {});
+let meals = load('meals', {
+  Mon: [{ name: 'Grilled chicken + quinoa bowl', notes: 'From Sunday prep' }],
+  Tue: [{ name: 'Lentil soup + whole grain bread', notes: 'From Sunday prep' }],
+  Wed: [{ name: 'Salmon + roasted vegetables', notes: 'From Sunday prep' }],
+  Thu: [{ name: 'Pasta with turkey bolognese', notes: 'Quick cook' }],
+  Fri: [{ name: 'Buddha bowl (chickpeas, greens, tahini)', notes: 'Quick assemble' }],
+  Sat: [{ name: 'Family cooking — choose together', notes: '' }],
+  Sun: [{ name: 'Meal prep day — cook in bulk', notes: 'Prep Mon–Wed meals' }],
+});
+
+const trackerHabits = [
+  { id: 'exercise', icon: '🏋️', label: 'Exercise (30 min)', cat: 'exercise' },
+  { id: 'no_screens_family', icon: '📵', label: 'No screens 17:30–21:00', cat: 'family' },
+  { id: 'healthy_meal', icon: '🥗', label: 'Healthy meals today', cat: 'meals' },
+  { id: 'supplements', icon: '💊', label: 'Supplements taken', cat: 'routine' },
+  { id: 'opsone', icon: '⚡', label: 'OpsOne session', cat: 'opsone' },
+  { id: 'wind_down', icon: '🌙', label: 'Wind down routine', cat: 'routine' },
+];
+
+const habitTips = {
+  exercise: {
+    tips: [
+      { label: '🔗 Habit Stack', text: 'After I take my morning supplements → I put on workout clothes', color: '#3498db' },
+      { label: '⏱ Two-Minute Rule', text: 'Start with 2 min of stretching. Momentum does the rest.', color: '#2ecc71' },
+      { label: '🏠 Environment', text: 'Lay out workout clothes + mat the night before.', color: '#e67e22' },
+      { label: '🪞 Identity', text: 'I am someone who moves every morning.', color: '#9b59b6' },
+      { label: '🔥 Never Miss Twice', text: "Missed today? Tomorrow is non-negotiable.", color: '#e74c3c' },
+    ]
+  },
+  meals: {
+    tips: [
+      { label: '🔗 Habit Stack', text: 'After Sunday family time → I prep meals for Mon–Wed', color: '#3498db' },
+      { label: '⏱ Two-Minute Rule', text: 'Just chop one vegetable. The rest follows.', color: '#2ecc71' },
+      { label: '🏠 Environment', text: 'Keep healthy snacks at eye level. Hide the junk.', color: '#e67e22' },
+      { label: '🪞 Identity', text: 'I fuel my body for my family and my work.', color: '#9b59b6' },
+      { label: '🔥 Never Miss Twice', text: 'One takeout night? Fine. Never two in a row.', color: '#e74c3c' },
+    ]
+  },
+  opsone: {
+    tips: [
+      { label: '🔗 Habit Stack', text: 'Bedroom door clicks shut → decaf tea → sit at keyboard', color: '#3498db' },
+      { label: '⏱ Two-Minute Rule', text: 'Open the repo and read one TODO. Flow starts.', color: '#2ecc71' },
+      { label: '🏠 Environment', text: 'Bookmark OpsOne board as first browser tab at night.', color: '#e67e22' },
+      { label: '🪞 Identity', text: 'I am a builder shipping real products.', color: '#9b59b6' },
+      { label: '🔥 Never Miss Twice', text: "Skipped a session? Do 30 min tomorrow minimum.", color: '#e74c3c' },
+      { label: '🛡️ Flex Rule', text: 'Kid asleep at 21:30? Do 50 min. Event-based, not clock-based.', color: '#2980b9' },
+    ]
+  },
+  family: {
+    tips: [
+      { label: '🔗 Habit Stack', text: 'After kindergarten pickup → phone in pocket, eyes on him', color: '#3498db' },
+      { label: '⏱ Two-Minute Rule', text: 'Ask one question about their day on the walk home.', color: '#2ecc71' },
+      { label: '🏠 Environment', text: 'No screens zone during 17:30–21:00.', color: '#e67e22' },
+      { label: '🪞 Identity', text: 'I am a present father, not just a provider.', color: '#9b59b6' },
+      { label: '🔥 Never Miss Twice', text: 'Distracted evening? Tomorrow: full presence.', color: '#e74c3c' },
+    ]
+  },
+};
+
+// ─── ALERTS ───
+function requestNotifPermission() {
+  if (typeof Notification === 'undefined') return alert('Notifications not supported in this environment. Deploy to GitHub Pages for full support.');
+  Notification.requestPermission().then(p => {
+    state.notifEnabled = p === 'granted';
+    render();
+    if (p === 'granted') scheduleAlerts();
+  });
+}
+
+let alertTimers = [];
+function scheduleAlerts() {
+  alertTimers.forEach(clearTimeout);
+  alertTimers = [];
+  if (!state.notifEnabled || typeof Notification === 'undefined') return;
+
+  const now = new Date();
+  const dayName = DAYS[now.getDay() === 0 ? 6 : now.getDay() - 1];
+  const blocks = getBlocks(dayName);
+
+  blocks.forEach((b, i) => {
+    const key = `${dayName}-${i}`;
+    if (!blockAlerts[key]) return;
+
+    const [h, m] = b.time.split(':').map(Number);
+    const alertTime = new Date(now);
+    alertTime.setHours(h, m, 0, 0);
+
+    // Alert 5 min before
+    const diff = alertTime.getTime() - 5 * 60000 - now.getTime();
+    if (diff > 0) {
+      alertTimers.push(setTimeout(() => {
+        new Notification(`⏰ In 5 min: ${b.label}`, {
+          body: b.detail || '',
+          icon: CATS[b.cat]?.icon,
+        });
+      }, diff));
+    }
+  });
+}
+
+// ─── RENDER ───
+function render() {
+  const app = document.getElementById('app');
+
+  if (state.tab === 'schedule') app.innerHTML = renderSchedule();
+  else if (state.tab === 'tracker') app.innerHTML = renderTracker();
+  else if (state.tab === 'habits') app.innerHTML = renderHabits();
+  else if (state.tab === 'meals') app.innerHTML = renderMeals();
+
+  document.getElementById('nav').innerHTML = renderNav();
+  bindEvents();
+}
+
+function renderNav() {
+  const tabs = [
+    { id: 'schedule', icon: '📅', label: 'Today' },
+    { id: 'tracker', icon: '✅', label: 'Track' },
+    { id: 'habits', icon: '⚛', label: 'Habits' },
+    { id: 'meals', icon: '🥗', label: 'Meals' },
+  ];
+  return tabs.map(t =>
+    `<button class="nav-btn ${state.tab === t.id ? 'active' : ''}" data-tab="${t.id}">
+      <span class="nav-icon">${t.icon}</span>${t.label}
+    </button>`
+  ).join('');
+}
+
+function renderSchedule() {
+  const blocks = getBlocks(state.day);
+  const isWeekend = ['Sat','Sun'].includes(state.day);
+  const hasOps = opsOneDays.includes(state.day);
+
+  let dayInfo = isWeekend ? 'Weekend' : 'Weekday';
+  if (hasOps) dayInfo += ' · OpsOne night';
+  if (['Tue','Fri'].includes(state.day)) dayInfo += ' · Free evening';
+  if (state.day === 'Sat') dayInfo += ' · OpsOne deep work';
+  if (state.day === 'Sun') dayInfo += ' · Family day + meal prep';
+
+  let notifBar = '';
+  if (!state.notifEnabled && typeof Notification !== 'undefined') {
+    notifBar = `<div class="notif-banner">
+      <span>🔔 Enable alerts for block reminders</span>
+      <button id="enable-notif">Enable</button>
+    </div>`;
+  }
+
+  const dayBtns = DAYS.map(d =>
+    `<button class="day-btn ${d === state.day ? 'active' : ''} ${['Sat','Sun'].includes(d) ? 'weekend' : ''}" data-day="${d}">${d}</button>`
+  ).join('');
+
+  const blockHtml = blocks.map((b, i) => {
+    const c = CATS[b.cat];
+    const key = `${state.day}-${i}`;
+    const isExpanded = state.expandedBlock === key;
+    const note = blockNotes[key] || '';
+    const alertOn = !!blockAlerts[key];
+
+    let html = `<div class="block" data-block="${key}"
+      style="background:${c.bg}; border:1px solid color-mix(in srgb, ${c.accent} 13%, transparent)">
+      <div class="block-time" style="color:${c.accent}; border-right:1px solid color-mix(in srgb, ${c.accent} 13%, transparent)">
+        <span>${b.time}</span><span class="sep">│</span><span>${b.end}</span>
+      </div>
+      <div class="block-body">
+        <div class="block-label" style="color:${c.text}">
+          <span class="icon">${c.icon}</span>${b.label}
+        </div>
+        ${b.detail ? `<div class="block-detail" style="color:${c.text}">${b.detail}</div>` : ''}
+      </div>
+    </div>`;
+
+    if (isExpanded) {
+      html += `<div class="block-expanded" style="background:${c.bg}; border:1px solid color-mix(in srgb, ${c.accent} 13%, transparent); border-top:none;">
+        <div style="font-size:10px;color:${c.accent};text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Notes & Alerts</div>
+        <textarea placeholder="Add notes for this block..." data-note-key="${key}">${note}</textarea>
+        <div class="alert-row">
+          <button class="alert-toggle ${alertOn ? 'on' : 'off'}" data-alert-key="${key}"></button>
+          <span style="font-size:11px;color:${c.text}">Alert 5 min before (${b.time})</span>
+        </div>
+      </div>`;
+    }
+    return html;
+  }).join('');
+
+  return `${notifBar}
+    <div class="day-selector">${dayBtns}</div>
+    <div class="day-label">${dayInfo}</div>
+    ${blockHtml}`;
+}
+
+function renderTracker() {
+  const today = new Date().toISOString().slice(0, 10);
+  const todayData = tracker[today] || {};
+  const isOpsDay = opsOneDays.includes(state.day) || state.day === 'Sat';
+
+  const items = trackerHabits
+    .filter(h => h.id !== 'opsone' || isOpsDay)
+    .map(h => {
+      const done = !!todayData[h.id];
+      const streak = getStreak(h.id);
+      const c = CATS[h.cat];
+      return `<div class="tracker-item ${done ? 'completed' : ''}" data-habit="${h.id}"
+        style="background:${c.bg}; border:1px solid color-mix(in srgb, ${c.accent} 13%, transparent)">
+        <div class="tracker-check ${done ? 'done' : ''}" style="border-color:${c.accent}">
+          ${done ? '✓' : ''}
+        </div>
+        <div class="tracker-info">
+          <div class="tracker-name" style="color:${c.text}">${h.icon} ${h.label}</div>
+          <div class="tracker-streak">${streak > 0 ? `🔥 ${streak} day streak` : 'Start your streak today'}</div>
+        </div>
+      </div>`;
+    }).join('');
+
+  const completedCount = trackerHabits.filter(h => todayData[h.id]).length;
+  const totalCount = trackerHabits.filter(h => h.id !== 'opsone' || isOpsDay).length;
+
+  return `<div class="section-title">Today's habits — ${completedCount}/${totalCount}</div>
+    <div style="height:4px;background:#111;border-radius:2px;margin-bottom:16px;overflow:hidden">
+      <div style="height:100%;width:${totalCount ? (completedCount/totalCount)*100 : 0}%;background:var(--gradient);border-radius:2px;transition:width 0.3s"></div>
+    </div>
+    <div class="tracker-grid">${items}</div>`;
+}
+
+function getStreak(habitId) {
+  let streak = 0;
+  const d = new Date();
+  while (true) {
+    const key = d.toISOString().slice(0, 10);
+    if (tracker[key]?.[habitId]) { streak++; d.setDate(d.getDate() - 1); }
+    else break;
+  }
+  return streak;
+}
+
+function renderHabits() {
+  const cats = ['exercise', 'opsone', 'family', 'meals'];
+  const cards = cats.map(cat => {
+    const c = CATS[cat];
+    const h = habitTips[cat];
+    const isOpen = state.expandedHabit === cat;
+    const tips = h.tips.map(t =>
+      `<div class="habit-tip">
+        <div class="habit-tip-label" style="color:${t.color}">${t.label}</div>
+        <div class="habit-tip-text" style="color:${c.text}">${t.text}</div>
+      </div>`
+    ).join('');
+
+    return `<div class="habit-card">
+      <button class="habit-header" data-habit-cat="${cat}"
+        style="background:${c.bg}; color:${c.text}; border:1px solid color-mix(in srgb, ${c.accent} ${isOpen ? '30' : '13'}%, transparent)">
+        <span>${c.icon} ${c.label}</span>
+        <span class="arrow ${isOpen ? 'open' : ''}">›</span>
+      </button>
+      ${isOpen ? `<div class="habit-body" style="background:${c.bg}; border:1px solid color-mix(in srgb, ${c.accent} 13%, transparent); border-top:none;">${tips}</div>` : ''}
+    </div>`;
+  }).join('');
+
+  return `<div class="section-title">Atomic Habits — your 4 systems</div>
+    ${cards}
+    <div class="info-card" style="background:#1a1a0d;border:1px solid rgba(241,196,15,0.13)">
+      <h4 style="color:#f1c40f">📋 Sunday Weekly Review (15 min)</h4>
+      <div style="color:#ccc">
+        1. Did I exercise 5+ days? → adjust triggers<br>
+        2. Did I hit 3 OpsOne sessions? → protect the time<br>
+        3. Was I present with family? → what blocked me?<br>
+        4. Did I eat well? → what to meal prep next?<br>
+        5. One thing to improve next week
+      </div>
+    </div>`;
+}
+
+function renderMeals() {
+  const dayBtns = DAYS.map(d =>
+    `<button class="day-btn ${d === state.day ? 'active' : ''} ${['Sat','Sun'].includes(d) ? 'weekend' : ''}" data-mealday="${d}">${d}</button>`
+  ).join('');
+
+  const dayMeals = meals[state.day] || [];
+  const mealCards = dayMeals.map((m, i) =>
+    `<div class="meal-card" data-meal-edit="${i}">
+      <h3>🍽️ ${m.name}</h3>
+      ${m.notes ? `<p>${m.notes}</p>` : ''}
+      ${m.recipe ? `<p style="margin-top:6px;color:var(--t-meals);opacity:0.8">📝 ${m.recipe}</p>` : ''}
+    </div>`
+  ).join('');
+
+  let modal = '';
+  if (state.showMealModal) {
+    const editing = state.editMealIdx !== null ? (meals[state.day] || [])[state.editMealIdx] : null;
+    modal = `<div class="modal-overlay" id="meal-modal-overlay">
+      <div class="modal">
+        <h2>${editing ? 'Edit Meal' : 'Add Meal'}</h2>
+        <input id="meal-name" placeholder="Meal name..." value="${editing ? editing.name : ''}">
+        <textarea id="meal-notes" placeholder="Notes (prep tips, nutrition...)...">${editing ? (editing.notes || '') : ''}</textarea>
+        <textarea id="meal-recipe" placeholder="Recipe / ingredients (optional)...">${editing ? (editing.recipe || '') : ''}</textarea>
+        <div class="modal-actions">
+          ${editing ? `<button class="btn-danger" id="meal-delete">Delete</button>` : ''}
+          <button class="btn-secondary" id="meal-cancel">Cancel</button>
+          <button class="btn-primary" id="meal-save">Save</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  return `<div class="section-title">Meal Plan</div>
+    <div class="day-selector">${dayBtns}</div>
+    <div class="meal-day-label">${state.day}</div>
+    ${mealCards}
+    <button class="add-meal-btn" id="add-meal">+ Add meal</button>
+    <div class="info-card" style="background:var(--bg-meals);border:1px solid rgba(155,89,182,0.13);margin-top:16px">
+      <h4 style="color:var(--c-meals)">🍳 Sunday Prep Strategy</h4>
+      <div style="color:var(--t-meals)">
+        Batch cook 2–3 proteins + roast vegetables<br>
+        Prep grains (quinoa, rice, pasta)<br>
+        Chop salad ingredients into containers<br>
+        Make 1 big soup or stew for easy lunches
+      </div>
+    </div>
+    ${modal}`;
+}
+
+// ─── EVENTS ───
+function bindEvents() {
+  // Nav
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.onclick = () => { state.tab = btn.dataset.tab; state.expandedBlock = null; render(); };
+  });
+
+  // Day selector (schedule)
+  document.querySelectorAll('[data-day]').forEach(btn => {
+    btn.onclick = () => { state.day = btn.dataset.day; state.expandedBlock = null; render(); };
+  });
+
+  // Day selector (meals)
+  document.querySelectorAll('[data-mealday]').forEach(btn => {
+    btn.onclick = () => { state.day = btn.dataset.mealday; render(); };
+  });
+
+  // Block expand
+  document.querySelectorAll('[data-block]').forEach(el => {
+    el.onclick = () => {
+      const key = el.dataset.block;
+      state.expandedBlock = state.expandedBlock === key ? null : key;
+      render();
+    };
+  });
+
+  // Block notes
+  document.querySelectorAll('[data-note-key]').forEach(ta => {
+    ta.onclick = (e) => e.stopPropagation();
+    ta.oninput = (e) => {
+      blockNotes[ta.dataset.noteKey] = ta.value;
+      save('blockNotes', blockNotes);
+    };
+  });
+
+  // Alert toggles
+  document.querySelectorAll('[data-alert-key]').forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const key = btn.dataset.alertKey;
+      blockAlerts[key] = !blockAlerts[key];
+      save('blockAlerts', blockAlerts);
+      scheduleAlerts();
+      render();
+    };
+  });
+
+  // Notification enable
+  document.getElementById('enable-notif')?.addEventListener('click', requestNotifPermission);
+
+  // Tracker
+  document.querySelectorAll('[data-habit]').forEach(el => {
+    el.onclick = () => {
+      const today = new Date().toISOString().slice(0, 10);
+      if (!tracker[today]) tracker[today] = {};
+      tracker[today][el.dataset.habit] = !tracker[today][el.dataset.habit];
+      save('tracker', tracker);
+      render();
+    };
+  });
+
+  // Habit expand
+  document.querySelectorAll('[data-habit-cat]').forEach(btn => {
+    btn.onclick = () => {
+      state.expandedHabit = state.expandedHabit === btn.dataset.habitCat ? null : btn.dataset.habitCat;
+      render();
+    };
+  });
+
+  // Meal add
+  document.getElementById('add-meal')?.addEventListener('click', () => {
+    state.showMealModal = true; state.editMealIdx = null; render();
+  });
+
+  // Meal edit
+  document.querySelectorAll('[data-meal-edit]').forEach(el => {
+    el.onclick = () => {
+      state.showMealModal = true;
+      state.editMealIdx = parseInt(el.dataset.mealEdit);
+      render();
+    };
+  });
+
+  // Meal modal
+  document.getElementById('meal-modal-overlay')?.addEventListener('click', (e) => {
+    if (e.target.id === 'meal-modal-overlay') { state.showMealModal = false; render(); }
+  });
+  document.getElementById('meal-cancel')?.addEventListener('click', () => { state.showMealModal = false; render(); });
+  document.getElementById('meal-save')?.addEventListener('click', () => {
+    const name = document.getElementById('meal-name').value.trim();
+    if (!name) return;
+    const meal = {
+      name,
+      notes: document.getElementById('meal-notes').value.trim(),
+      recipe: document.getElementById('meal-recipe').value.trim(),
+    };
+    if (!meals[state.day]) meals[state.day] = [];
+    if (state.editMealIdx !== null) meals[state.day][state.editMealIdx] = meal;
+    else meals[state.day].push(meal);
+    save('meals', meals);
+    state.showMealModal = false;
+    render();
+  });
+  document.getElementById('meal-delete')?.addEventListener('click', () => {
+    meals[state.day].splice(state.editMealIdx, 1);
+    save('meals', meals);
+    state.showMealModal = false;
+    render();
+  });
+}
+
+// ─── INIT ───
+render();
+if (state.notifEnabled) scheduleAlerts();
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
